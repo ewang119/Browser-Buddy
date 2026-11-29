@@ -1,0 +1,6 @@
+const MINUTE_MS = 60 * 1000;
+
+export const POMODORO_WORK_MS = 25 * MINUTE_MS;
+export const POMODORO_BREAK_MS = 5 * MINUTE_MS;
+export const TRADITIONAL_WORK_MS = 45 * MINUTE_MS;
+export const TRADITIONAL_BREAK_MS = 5 * MINUTE_MS;

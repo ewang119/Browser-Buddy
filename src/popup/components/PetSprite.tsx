@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import '../styles/MainScreen.css';
 import { PetData } from '../types';
+import { POMODORO_WORK_MS, POMODORO_BREAK_MS, TRADITIONAL_WORK_MS, TRADITIONAL_BREAK_MS } from '../timerConfig';
 
 interface PetSpriteProps {
     petData: PetData;
@@ -8,10 +9,6 @@ interface PetSpriteProps {
 }
 
 // Constants for durations
-const POMODORO_WORK_MS = 25 * 1 * 1000;
-const POMODORO_BREAK_MS = 5 * 1 * 1000;
-const TRADITIONAL_WORK_MS = 45 * 1 * 1000;
-const TRADITIONAL_BREAK_MS = 5 * 1 * 1000;
 const STAT_CHANGE_AMOUNT = 15;
 const BONUS_REWARD = 30;
 
@@ -31,7 +28,6 @@ export default function PetSprite({ petData, setPetData }: PetSpriteProps) {
     const [pomodoroCount, setPomodoroCount] = useState(0);
     const [breakMessage, setBreakMessage] = useState(BREAK_MESSAGES.DEFAULT);
     const petDataRef = useRef(petData);
-    const penaltyRef = useRef(false);
     const pomodoroCountRef = useRef(pomodoroCount);
 
     // Keep refs in sync
@@ -54,13 +50,13 @@ export default function PetSprite({ petData, setPetData }: PetSpriteProps) {
 
             
             // Check for penalty
-            if (now - current.lastBreak >= 2 * workDuration && !penaltyRef.current) {
-                setPetData(prev => ({
+            if (!current.isOnBreak && now - current.lastBreak >= 2 * workDuration && !current.penaltyApplied) {
+                setPetData(prev => prev.penaltyApplied ? prev : ({
                     ...prev,
                     HP: Math.max(prev.HP - 25, 0),
                     morale: Math.max(prev.morale - 25, 0),
+                    penaltyApplied: true,
                 }));
-                penaltyRef.current = true;
             }
 
             // Break completed
@@ -86,7 +82,7 @@ export default function PetSprite({ petData, setPetData }: PetSpriteProps) {
             // Work session ongoing
             else if (!current.isOnBreak && now < current.nextBreak) {
                 const mins = Math.max(0, Math.ceil((current.nextBreak - now) / 1000 ));
-                if (penaltyRef.current) {
+                if (current.penaltyApplied) {
                     setBreakMessage(BREAK_MESSAGES.PENALTY);
                 } else {
                     setBreakMessage(
@@ -99,7 +95,7 @@ export default function PetSprite({ petData, setPetData }: PetSpriteProps) {
 
             // Time for break but user hasn't hovered
             else if (!isHovered && !current.isOnBreak && now >= current.nextBreak) {
-                if (penaltyRef.current) {
+                if (current.penaltyApplied) {
                     setBreakMessage(BREAK_MESSAGES.PENALTY);
                 } else {
                     setBreakMessage(mode === 'pomodoro' ? BREAK_MESSAGES.POMODORO : BREAK_MESSAGES.TRADITIONAL);
@@ -118,21 +114,22 @@ export default function PetSprite({ petData, setPetData }: PetSpriteProps) {
 
     // Handle successful break
     const handleBreakComplete = () => {
-        penaltyRef.current = false;
         setPetData(prev => {
             const now = Date.now();
-            const newXP = Math.min(prev.XP + Math.round(STAT_CHANGE_AMOUNT * getRandomFactor()), 100) * Math.floor(prev.morale / 100);
+            const moraleFactor = Math.max(0, Math.min(100, prev.morale)) / 100;
+            const newXP = prev.XP + Math.round(STAT_CHANGE_AMOUNT * getRandomFactor() * moraleFactor);
             const shouldPrestige = newXP >= 100;
             const updated = {
                 ...prev,
                 isOnBreak: false,
+                penaltyApplied: false,
                 lastBreak: now,
                 nextBreak: now + (mode === 'pomodoro' ? POMODORO_WORK_MS : TRADITIONAL_WORK_MS),
                 HP: Math.min(prev.HP + Math.round(STAT_CHANGE_AMOUNT * getRandomFactor()), 100),
                 morale: Math.min(prev.morale + Math.round(STAT_CHANGE_AMOUNT * getRandomFactor()), 100),
                 XP: shouldPrestige ? newXP - 100 : newXP,
                 prestige: shouldPrestige ? prev.prestige + 1 : prev.prestige,
-                coins: prev.coins + 20 * Math.floor(prev.morale / 100),
+                coins: prev.coins + Math.round(20 * moraleFactor),
             };
 
             if (mode === 'pomodoro') {
@@ -158,6 +155,7 @@ export default function PetSprite({ petData, setPetData }: PetSpriteProps) {
             const updated = {
                 ...prev,
                 isOnBreak: false,
+                penaltyApplied: false,
                 lastBreak: now,
                 nextBreak: now + (mode === 'pomodoro' ? POMODORO_WORK_MS : TRADITIONAL_WORK_MS),
                 HP: Math.max(prev.HP - Math.round(STAT_CHANGE_AMOUNT * getRandomFactor()), 0),
@@ -181,13 +179,13 @@ export default function PetSprite({ petData, setPetData }: PetSpriteProps) {
 
     // Start a new break
     const startBreak = () => {
-        penaltyRef.current = false;
         setPetData(prev => {
             const now = Date.now();
             updateIcon();
             return {
                 ...prev,
                 isOnBreak: true,
+                penaltyApplied: false,
                 lastBreak: now
             };
         });
@@ -201,7 +199,8 @@ export default function PetSprite({ petData, setPetData }: PetSpriteProps) {
                 ...prevData,
                 nextBreak: Date.now() + (newMode === 'pomodoro' ? POMODORO_WORK_MS : TRADITIONAL_WORK_MS),
                 lastBreak: Date.now(),
-                isOnBreak: false
+                isOnBreak: false,
+                penaltyApplied: false
             }));
             setPomodoroCount(0);
             return newMode;
@@ -209,7 +208,12 @@ export default function PetSprite({ petData, setPetData }: PetSpriteProps) {
     };
 
     const updateIcon = () => {
-        chrome.runtime.sendMessage({ type: 'SET_ICON' });
+        if (typeof chrome !== 'undefined' && chrome.runtime?.id) {
+            chrome.runtime.sendMessage({ type: 'SET_ICON' }, () => {
+                // Consume an unavailable worker error without breaking the timer.
+                void chrome.runtime.lastError;
+            });
+        }
     };
 
     return (

@@ -28,7 +28,7 @@ The readings are designed to be poetic and reflective rather than advice-giving,
 
 ### Prerequisites
 
-- Node.js (v16 or higher)
+- Node.js (v20 or higher)
 - Chrome browser
 - Gemini API key (for Tarot Draw feature)
 
@@ -43,6 +43,7 @@ The readings are designed to be poetic and reflective rather than advice-giving,
    ```
    VITE_GEMINI_API_KEY=your_gemini_api_key_here
    ```
+   Optional: set `VITE_GEMINI_MODEL` to override the default `gemini-2.5-flash-lite` model.
 4. Build the extension:
    ```bash
    npm run build

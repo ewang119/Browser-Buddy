@@ -1,11 +1,13 @@
-const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY;;
-const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-thinking-exp-01-21:generateContent';
+const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
+const GEMINI_MODEL = import.meta.env.VITE_GEMINI_MODEL || 'gemini-2.5-flash-lite';
+const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent`;
 
 interface GeminiResponse {
   candidates: Array<{
     content: {
       parts: Array<{
         text: string;
+        thought?: boolean;
       }>;
     };
     finishReason: string;
@@ -69,15 +71,10 @@ export async function generateTarotReading(prompt: string): Promise<string> {
     }
 
     const data: GeminiResponse = await response.json();
-    console.log('API Response:', data);
-    
-    if (!data.candidates?.[0]?.content?.parts?.[0]?.text) {
-      console.error('Invalid response format:', data);
-      throw new Error('Invalid response format from Gemini API');
-    }
-
-    const text = data.candidates[0].content.parts[0].text;
-    if (!text.trim()) {
+    const text = data.candidates?.[0]?.content?.parts
+      ?.filter(part => !part.thought && typeof part.text === 'string')
+      .map(part => part.text).join('').trim();
+    if (!text) {
       throw new Error('Empty response from Gemini API');
     }
 
@@ -89,4 +86,4 @@ export async function generateTarotReading(prompt: string): Promise<string> {
     }
     throw new Error('An unexpected error occurred while generating the tarot reading');
   }
-} 
+}
