@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import type { PetData, Goal } from '../types'
 import { savePetData } from '../storage'
+import { TRADITIONAL_WORK_MS } from '../timerConfig'
 import '../styles/StartScreen.css'
 import styles from '../styles/start.module.css'
 import { FaArrowLeft, FaArrowRight } from 'react-icons/fa'
@@ -122,8 +123,9 @@ export default function StartScreen({ setPetData }: Props) {
         animalType: animals[current].type,
         name,
         lastBreak: now,
-        nextBreak: now + 1 * 45 * 1000, // for testing, 1 minute, actual 60
+        nextBreak: now + TRADITIONAL_WORK_MS,
         isOnBreak: false,
+        penaltyApplied: false,
         budget: 0,
         coins: 0,
         goals: goals,
@@ -135,7 +137,7 @@ export default function StartScreen({ setPetData }: Props) {
         highScore: 0,
         lastXPReset: now,
         timerState: {
-          timeLeft: 1 * 45, // for testing, 1 minute (actual 25)
+          timeLeft: TRADITIONAL_WORK_MS / 1000,
           isRunning: false,
           isBreak: false,
           sessionCompleted: false,

@@ -1,4 +1,5 @@
 import { PetData, animals } from "../types";
+import { TRADITIONAL_WORK_MS } from '../timerConfig';
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom';
 import styles from '../styles/Death.module.css'
@@ -19,8 +20,9 @@ export default function DeathScreen({petData, setPetData}: deathProps) {
             animalType: animals[random].type,
             name: newName,
             lastBreak: now,
-            nextBreak: now + 3600000,
+            nextBreak: now + TRADITIONAL_WORK_MS,
             isOnBreak: false,
+            penaltyApplied: false,
             budget: 0,
             coins: 0,
             goals: [],
@@ -32,7 +34,7 @@ export default function DeathScreen({petData, setPetData}: deathProps) {
             highScore: Math.max(petData.highScore, petData.prestige),
             lastXPReset: now,
             timerState: {
-                timeLeft: 25 * 60,
+                timeLeft: TRADITIONAL_WORK_MS / 1000,
                 isRunning: false,
                 isBreak: false,
                 sessionCompleted: false,

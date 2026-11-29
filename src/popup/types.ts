@@ -9,6 +9,7 @@ export interface PetData {
     lastBreak: number
     nextBreak: number
     isOnBreak: boolean
+    penaltyApplied?: boolean
     budget: number
     coins: number
     goals: Goal[]
@@ -39,4 +40,3 @@ export const animals = [
   { path: '/animal-gifs/crab.gif', type: 'crab' },
   { path: '/animal-gifs/lemur.gif', type: 'lemur' },
 ];
-  

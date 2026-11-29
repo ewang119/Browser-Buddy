@@ -1,34 +1,17 @@
-import { loadPetData } from "./popup/storage"
-
-// Set alarm when extension installs
-chrome.runtime.onInstalled.addListener(() => {
-  chrome.alarms.create('checkBreak', { periodInMinutes: 1 });
-
-  // Load pet data from storage
-  chrome.storage.local.get(['petData'], async (result) => {
-    let petData = result.petData;
-
-    if (!petData) {
-      try {
-        petData = await loadPetData(); // Wait for the Promise to resolve
-      } catch (error) {
-        console.error('Failed to load pet data:', error);
-        petData = null; // Fallback to null if loading fails
-      }
+// Keep alarms available across worker/browser restarts without resetting the pet.
+async function ensureBreakAlarm() {
+  try {
+    if (!await chrome.alarms.get('checkBreak')) {
+      await chrome.alarms.create('checkBreak', { periodInMinutes: 1 });
     }
+  } catch (error) {
+    console.error('Failed to schedule break reminders:', error);
+  }
+}
 
-    const timerSetPet = {
-      ...petData,
-      nextBreak: Date.now() + 45 * 1 * 1000, // Set next break to 30 seconds from now, should be 25 after testing
-      lastBreak: Date.now(), // Set last break to now
-      isOnBreak: false, // Set isOnBreak to false
-    };
-
-    chrome.storage.local.set({ petData: timerSetPet }, () => {
-      console.log('Pet data initialized:', timerSetPet);
-    });
-  });
-});
+void ensureBreakAlarm();
+chrome.runtime.onInstalled.addListener(() => { void ensureBreakAlarm(); });
+chrome.runtime.onStartup.addListener(() => { void ensureBreakAlarm(); });
 
 // Run every minute
 chrome.alarms.onAlarm.addListener((alarm) => {
@@ -61,5 +44,5 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     sendResponse({ success: true }); // Optional, but recommended
   }
 
-  return true;
+  return false;
 });

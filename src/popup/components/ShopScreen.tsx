@@ -2,7 +2,10 @@ import { useState } from "react";
 import { PetData } from '../types'
 import { IoArrowBackSharp } from "react-icons/io5";
 import { useNavigate } from 'react-router-dom';
-import styles from '../styles/shop.module.css'
+import styles from '../styles/Shop.module.css'
+
+type ShopStat = 'HP' | 'XP' | 'morale';
+type ShopItem = { item: string; description: string; image: string; price: number; stat?: ShopStat };
 
 interface ShopScreenProps {
   petData: PetData;
@@ -13,10 +16,10 @@ export default function ShopScreen({ petData, setPetData }: ShopScreenProps) {
     const [popupMessage, setPopupMessage] = useState<string | null>(null);
     const navigate = useNavigate();
 
-    const shopItems = [
-        { item: "Medkit", description: "+25 HP", image: "/medkit.png", price: 150 }, 
-        { item: "Scores", description: "+25 XP", image: "/xp.png", price: 150 },
-        { item: "Angel", description: "+25 Morale", image: "/angel.png", price: 150 }, 
+    const shopItems: ShopItem[] = [
+        { item: "Medkit", description: "+25 HP", image: "/medkit.png", price: 150, stat: 'HP' },
+        { item: "Scores", description: "+25 XP", image: "/xp.png", price: 150, stat: 'XP' },
+        { item: "Angel", description: "+25 Morale", image: "/angel.png", price: 150, stat: 'morale' },
         { item: "Mystery", description: "??????", image: "/mysteryBox.gif", price: 300 },  
     ];
 
@@ -46,7 +49,7 @@ export default function ShopScreen({ petData, setPetData }: ShopScreenProps) {
                 onClick={() => {
                     if (petData.coins >= item.price) {
                         if (item.item === 'Mystery') {
-                            const types = [ 'HP', 'morale', 'XP']
+                            const types: ShopStat[] = [ 'HP', 'morale', 'XP']
                             const scores = [ 10, -10, 20, -20, 30, -30, 40, -40, 50, -50]
                             const num1 = Math.floor(Math.random() * 3); 
                             const num2 = Math.floor(Math.random() * 10); 
@@ -55,14 +58,14 @@ export default function ShopScreen({ petData, setPetData }: ShopScreenProps) {
 
                             setPetData({
                                 ...petData, 
-                                [stat]: Math.max(stat === 'HP' ? 1 : 0, Math.min(100, (petData[stat as keyof PetData] as number) + change)),
+                                [stat]: Math.max(stat === 'HP' ? 1 : 0, Math.min(100, petData[stat] + change)),
                                 coins: petData.coins - item.price,
                             })
                             setPopupMessage(`Congrats on ` + change +  ` ` + stat + `!!!`);
-                        } else if (typeof item.item === 'string') {
+                        } else if (item.stat) {
                             setPetData({
                                 ...petData,
-                                [item.item]: Math.max(0, Math.min(100, (petData[item.item as keyof PetData] as number) + 25)),
+                                [item.stat]: Math.max(0, Math.min(100, petData[item.stat] + 25)),
                                 coins: petData.coins - item.price,
                             });
                             setPopupMessage(`You bought ${item.item} wow`);
